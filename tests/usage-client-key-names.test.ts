@@ -6,6 +6,7 @@ import {
   indexClientKeys,
   rankingLabel,
   resolveClientKeySearch,
+  resolveRequestFilters,
 } from '../src/features/usage-observability/client-key-names'
 import { normalizeAccessKey } from '../src/lib/api/management/access-keys'
 import {
@@ -54,6 +55,20 @@ describe('usage client key identities', () => {
     expect(rankingLabel(names, { ...item, id: '10abc', metadata: {} }, 'client_key')).toBe(
       'original',
     )
+  })
+  test('a pause on a shorter key name resolves the query without overwriting the input', () => {
+    const keys = new Map([
+      [1, '研发'],
+      [10, '研发助手'],
+    ])
+    const draft = { ...defaultRequestEventFilters, clientKey: '研发' }
+    expect(resolveRequestFilters(keys, draft).clientKey).toBe('api-key-1')
+    expect(draft.clientKey).toBe('研发')
+    const continued = { ...draft, clientKey: draft.clientKey + '助手' }
+    expect(resolveRequestFilters(keys, continued).clientKey).toBe('api-key-10')
+    expect(continued.clientKey).toBe('研发助手')
+    const picked = { ...draft, clientKey: 'api-key-10' }
+    expect(resolveRequestFilters(keys, picked)).toBe(picked)
   })
   test('only unique exact names resolve automatically', () => {
     expect(resolveClientKeySearch(names, '研发')).toBe('研发')

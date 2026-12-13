@@ -1,4 +1,5 @@
 import type { AccessKeyResource } from '@/lib/api/management/access-keys'
+import type { RequestEventFilters } from '@/lib/api/management/request-events'
 import type { UsageAggregateItem } from '@/lib/api/management/usage-logs'
 
 export type ClientKeyNames = ReadonlyMap<number, string>
@@ -28,6 +29,11 @@ export function resolveClientKeySearch(names: ClientKeyNames, value: string) {
   if (!term || /^api-key-\d+$/.test(term)) return value
   const matches = Array.from(names).filter(([, name]) => name.toLowerCase() === term)
   return matches.length === 1 ? `api-key-${matches[0][0]}` : value
+}
+
+export function resolveRequestFilters(names: ClientKeyNames, draft: RequestEventFilters) {
+  const clientKey = resolveClientKeySearch(names, draft.clientKey)
+  return clientKey === draft.clientKey ? draft : { ...draft, clientKey }
 }
 
 export function rankingLabel(names: ClientKeyNames, item: UsageAggregateItem, group: string) {

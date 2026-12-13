@@ -13,6 +13,7 @@ import {
   type ClientKeyNames,
   clientKeyLabel,
   indexClientKeys,
+  resolveClientKeySearch,
 } from '@/features/usage-observability/client-key-names'
 import { fetchAccessKeysSnapshot, toAccessKeyApiError } from '@/lib/api/management/access-keys'
 
@@ -56,7 +57,8 @@ export function ClientKeyFilter({
   const [search, setSearch] = useState('')
   if (!names.size && !value) return null
   const all = t('usageLogsPage.keyFilter.all')
-  const selected = /^api-key-([1-9]\d*)$/.exec(value)
+  const effectiveKey = resolveClientKeySearch(names, value)
+  const selected = /^api-key-([1-9]\d*)$/.exec(effectiveKey)
   const title = selected
     ? clientKeyLabel(names, Number(selected[1]), value)
     : value
@@ -117,7 +119,7 @@ export function ClientKeyFilter({
                 key={id}
                 size="md"
                 variant="ghost"
-                aria-pressed={key === value}
+                aria-pressed={key === effectiveKey}
                 className="w-full justify-start"
                 onClick={() => choose(key)}
               >

@@ -9,6 +9,8 @@ import {
 import type { StagedRefresh } from '@/features/observability/live-refresh'
 import { useLiveRefresh } from '@/features/observability/use-live-refresh'
 import { useManagementSession } from '@/features/observability/use-management-session'
+import { useClientKeyNames } from '@/features/usage-observability/client-key-filter'
+import { resolveRequestFilters } from '@/features/usage-observability/client-key-names'
 import { useLocalStoragePreference } from '@/hooks/use-local-storage-preference'
 import { usePersistentPagination } from '@/hooks/use-persistent-pagination'
 import { downloadRequestLogById, toLogsApiError } from '@/lib/api/management/logs'
@@ -103,7 +105,7 @@ export function useRequestEventsWorkbench() {
     defaultRequestEventFilters.sort,
     normalizeRequestEventSort,
   )
-  const [filters, setFilters] = usePersistentPagination<RequestEventFilters>(
+  const [draftFilters, setFilters] = usePersistentPagination<RequestEventFilters>(
     uiPreferenceKeys.requestEventPageSize,
     {
       ...defaultRequestEventFilters,
@@ -112,6 +114,8 @@ export function useRequestEventsWorkbench() {
     },
     requestEventPageSizeOptions,
   )
+  // Never feed a resolved ID back into the debounced text input.
+  const filters = resolveRequestFilters(useClientKeyNames(), draftFilters)
 
   useEffect(() => {
     const normalizedRange = normalizeRequestEventRange(filters.range)
@@ -386,7 +390,7 @@ export function useRequestEventsWorkbench() {
     capabilityReady,
     capabilities,
     runtimeMode,
-    filters,
+    filters: draftFilters,
     events: eventsQuery.data ?? null,
     filterOptions: filterOptionsQuery.data ?? null,
     filtersValid,

@@ -96,7 +96,6 @@ import {
 import {
   type ClientKeyNames,
   clientKeyLabel,
-  resolveClientKeySearch,
 } from '@/features/usage-observability/client-key-names'
 import type { UsageWorkspaceView } from '@/features/usage-observability/usage-route'
 import { UsageWorkspaceShell } from '@/features/usage-observability/usage-workspace-shell'
@@ -916,19 +915,10 @@ function RequestEventsFiltersToolbar({
 
   const latencyRangeInvalid = !isRequestEventLatencyRangeValid(filters)
 
-  const keyNames = useClientKeyNames()
-  const commitSearch = (field: RequestEventSearchField, value: string) => {
-    onChange(
-      getNextSearchFieldPatch(
-        field,
-        field === 'clientKey' ? resolveClientKeySearch(keyNames, value) : value,
-      ),
-    )
-  }
   const handleSearchFieldChange = (nextField: string, carriedValue: string) => {
     const nextSearchField = nextField as RequestEventSearchField
     setSearchField(nextSearchField)
-    commitSearch(nextSearchField, carriedValue)
+    onChange(getNextSearchFieldPatch(nextSearchField, carriedValue))
   }
 
   return (
@@ -949,7 +939,7 @@ function RequestEventsFiltersToolbar({
             field: t(`requestEventsPage.filters.searchFields.${activeSearchField}`),
           })}
           onSelectValueChange={handleSearchFieldChange}
-          onInputCommit={(value) => commitSearch(activeSearchField, value)}
+          onInputCommit={(value) => onChange(getNextSearchFieldPatch(activeSearchField, value))}
         />
         <ClientKeyFilter
           value={filters.clientKey}
