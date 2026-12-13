@@ -1,6 +1,6 @@
 import { createManagementClient, toManagementApiError } from '@/lib/api/management/client'
 import type { ManagementApiError, ManagementSessionInput } from '@/lib/api/management/types'
-import { parseUsageTokenBreakdown } from '@/lib/api/management/usage-logs'
+import { clientKeyQueryParams, parseUsageTokenBreakdown } from '@/lib/api/management/usage-logs'
 import type { UsageTokenBreakdown } from '@/lib/api/management/usage-logs'
 import { parseCalendarDate } from '@/lib/date-range'
 
@@ -488,7 +488,7 @@ function getRequestEventQueryParams(filters: RequestEventFilters, pagination = t
     ...(credentialId ? { credential_id: credentialId } : {}),
     ...(authIndex ? { auth_index: authIndex } : {}),
     ...(user ? { user } : {}),
-    ...(clientKey ? { client_key: clientKey } : {}),
+    ...clientKeyQueryParams(clientKey),
     ...(minLatencyMs ? { min_latency_ms: minLatencyMs } : {}),
     ...(maxLatencyMs ? { max_latency_ms: maxLatencyMs } : {}),
   }

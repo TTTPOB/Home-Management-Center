@@ -89,6 +89,15 @@ import {
   getObservabilityVerdictBadgeClassName,
 } from '@/features/observability/observability-components'
 import { useRequestEventsWorkbench } from '@/features/request-events/use-request-events-workbench'
+import {
+  ClientKeyFilter,
+  useClientKeyNames,
+} from '@/features/usage-observability/client-key-filter'
+import {
+  type ClientKeyNames,
+  clientKeyLabel,
+  resolveClientKeySearch,
+} from '@/features/usage-observability/client-key-names'
 import type { UsageWorkspaceView } from '@/features/usage-observability/usage-route'
 import { UsageWorkspaceShell } from '@/features/usage-observability/usage-workspace-shell'
 import { useLocalStoragePreference } from '@/hooks/use-local-storage-preference'
@@ -600,7 +609,19 @@ function formatExecutorName(executorType: string | null | undefined): string | n
   return trimmed.replace(/Executor$/i, '') || trimmed
 }
 
-function estimateAutoColumnWidths(rows: RequestEvent[]): Record<RequestEventColumnKey, number> {
+function eventKeyLabel(names: ClientKeyNames, event: RequestEvent) {
+  const client = event.client
+  return clientKeyLabel(
+    names,
+    client?.clientKeyId,
+    client?.clientKeyLabel ?? client?.clientKeyMasked,
+  )
+}
+
+function estimateAutoColumnWidths(
+  rows: RequestEvent[],
+  names: ClientKeyNames,
+): Record<RequestEventColumnKey, number> {
   const defaults = Object.fromEntries(
     requestEventColumns.map((col) => [col.key, col.width]),
   ) as Record<RequestEventColumnKey, number>
@@ -630,7 +651,7 @@ function estimateAutoColumnWidths(rows: RequestEvent[]): Record<RequestEventColu
     bump('credential', credLabel.length)
 
     const userLen = (event.client?.username ?? '').length
-    const keyLen = (event.client?.clientKeyLabel ?? event.client?.clientKeyMasked ?? '').length
+    const keyLen = (eventKeyLabel(names, event) ?? '').length
     bump('client', Math.max(userLen, keyLen))
 
     const uaLen = Math.min(28, (event.client?.userAgent ?? '').length)
@@ -895,10 +916,19 @@ function RequestEventsFiltersToolbar({
 
   const latencyRangeInvalid = !isRequestEventLatencyRangeValid(filters)
 
+  const keyNames = useClientKeyNames()
+  const commitSearch = (field: RequestEventSearchField, value: string) => {
+    onChange(
+      getNextSearchFieldPatch(
+        field,
+        field === 'clientKey' ? resolveClientKeySearch(keyNames, value) : value,
+      ),
+    )
+  }
   const handleSearchFieldChange = (nextField: string, carriedValue: string) => {
     const nextSearchField = nextField as RequestEventSearchField
     setSearchField(nextSearchField)
-    onChange(getNextSearchFieldPatch(nextSearchField, carriedValue))
+    commitSearch(nextSearchField, carriedValue)
   }
 
   return (
@@ -919,7 +949,15 @@ function RequestEventsFiltersToolbar({
             field: t(`requestEventsPage.filters.searchFields.${activeSearchField}`),
           })}
           onSelectValueChange={handleSearchFieldChange}
-          onInputCommit={(value) => onChange(getNextSearchFieldPatch(activeSearchField, value))}
+          onInputCommit={(value) => commitSearch(activeSearchField, value)}
+        />
+        <ClientKeyFilter
+          value={filters.clientKey}
+          disabled={disabled}
+          onChange={(key) => {
+            setSearchField('clientKey')
+            onChange(getNextSearchFieldPatch('clientKey', key))
+          }}
         />
         <DateTimeRangePicker
           from={filters.customFrom}
@@ -1248,6 +1286,7 @@ function RequestEventDetailSheet({
   pending: boolean
 }) {
   const { t, i18n } = useTranslation()
+  const names = useClientKeyNames()
   const event = detail?.event ?? null
   const payloadSummary = detail?.payloadSummary ?? null
   const logExcerpt = detail?.logExcerpt ?? []
@@ -1344,7 +1383,7 @@ function RequestEventDetailSheet({
                   />
                 </DiagnosticDetailField>
                 <DiagnosticDetailField label={t('requestEventsPage.detail.fields.clientKey')}>
-                  {event.client?.clientKeyLabel ?? event.client?.clientKeyMasked ?? <EmptyValue />}
+                  {eventKeyLabel(names, event) ?? <EmptyValue />}
                 </DiagnosticDetailField>
                 <DiagnosticDetailField
                   className="sm:col-span-2"
@@ -1588,7 +1627,8 @@ function RequestEventsTable({
     normalizeColumnWidthOverrides,
   )
   const rows = events?.items ?? []
-  const autoColumnWidths = useMemo(() => estimateAutoColumnWidths(rows), [rows])
+  const names = useClientKeyNames()
+  const autoColumnWidths = useMemo(() => estimateAutoColumnWidths(rows, names), [rows, names])
   const getColumnWidth = (column: RequestEventColumn) =>
     columnWidthOverrides[column.key] ?? autoColumnWidths[column.key] ?? column.width
 
@@ -2259,10 +2299,11 @@ function RequestEventsTable({
                                 keyResolved={event.client?.clientKeyId != null}
                               />
                             </p>
-                            <p className="text-muted-foreground truncate font-mono text-xs">
-                              {event.client?.clientKeyLabel ?? event.client?.clientKeyMasked ?? (
-                                <EmptyValue />
-                              )}
+                            <p
+                              title={eventKeyLabel(names, event) ?? undefined}
+                              className="text-muted-foreground truncate font-mono text-xs"
+                            >
+                              {eventKeyLabel(names, event) ?? <EmptyValue />}
                             </p>
                           </TableCell>
                         ) : null}

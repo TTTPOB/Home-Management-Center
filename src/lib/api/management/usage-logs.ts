@@ -1809,6 +1809,12 @@ function getUsageScopeQueryParams(filters: UsageFilters) {
   }
 }
 
+export function clientKeyQueryParams(value: string) {
+  const id = /^api-key-([1-9]\d*)$/.exec(value)?.[1]
+  if (id) return { client_key_id: id }
+  return value ? { client_key: value } : {}
+}
+
 function getUsageRecordQueryParams(filters: UsageFilters, pagination = true) {
   const trimmedRequestId = filters.requestId.trim()
   const trimmedUser = filters.user.trim()
@@ -1829,7 +1835,7 @@ function getUsageRecordQueryParams(filters: UsageFilters, pagination = true) {
     ...(filters.statusCode !== 'all' ? { status_code: filters.statusCode } : {}),
     ...(trimmedRequestId ? { request_id: trimmedRequestId } : {}),
     ...(trimmedUser ? { user: trimmedUser } : {}),
-    ...(trimmedClientKey ? { client_key: trimmedClientKey } : {}),
+    ...clientKeyQueryParams(trimmedClientKey),
     ...(trimmedCredentialId ? { credential_id: trimmedCredentialId } : {}),
     ...(trimmedAuthIndex ? { auth_index: trimmedAuthIndex } : {}),
     ...(trimmedMinLatencyMs ? { min_latency_ms: trimmedMinLatencyMs } : {}),

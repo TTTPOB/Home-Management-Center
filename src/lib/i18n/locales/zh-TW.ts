@@ -5102,6 +5102,7 @@ export const zhTW = {
       },
     },
     usageLogsPage: {
+      keyFilter: { all: '全部用戶端金鑰', search: '依金鑰名稱或編號查找', empty: '沒有符合的金鑰' },
       disconnected: {
         title: '連線管理端執行環境',
         description:

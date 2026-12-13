@@ -5096,6 +5096,7 @@ export const zhCN = {
       },
     },
     usageLogsPage: {
+      keyFilter: { all: '全部客户端密钥', search: '按密钥名称或编号查找', empty: '没有匹配的密钥' },
       disconnected: {
         title: '连接管理端运行时',
         description:

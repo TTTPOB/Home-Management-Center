@@ -5378,6 +5378,11 @@ export const en = {
       },
     },
     usageLogsPage: {
+      keyFilter: {
+        all: 'All client keys',
+        search: 'Find by key name or ID',
+        empty: 'No matching keys',
+      },
       disconnected: {
         title: 'Connect a management runtime',
         description:

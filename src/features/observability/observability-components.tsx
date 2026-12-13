@@ -104,6 +104,11 @@ import {
   LiveRefreshStatusNotice,
   NewItemsNotice,
 } from '@/features/observability/live-refresh-control'
+import {
+  ClientKeyFilter,
+  useClientKeyNames,
+} from '@/features/usage-observability/client-key-filter'
+import { clientKeyLabel, rankingLabel } from '@/features/usage-observability/client-key-names'
 import { useLocalStoragePreference } from '@/hooks/use-local-storage-preference'
 import { usePersistentColumnVisibility } from '@/hooks/use-persistent-column-visibility'
 import { useScrollDock } from '@/hooks/use-scroll-dock'
@@ -2103,6 +2108,7 @@ export function RankingGrid({
       columns: rankingColumns,
       defaultVisibleColumns: defaultRankingColumns,
     })
+  const names = useClientKeyNames()
   if (!overview && !aggregate) return null
   const selectedGroupLabel = t(`usageLogsPage.rankings.groups.${selectedGroup}`)
   const visibleRankingColumnConfigs = rankingColumns.filter((column) =>
@@ -2205,7 +2211,9 @@ export function RankingGrid({
                             groupBy={group.groupBy}
                             index={index}
                           />
-                          <p className="truncate text-sm font-medium">{item.label}</p>
+                          <p className="truncate text-sm font-medium">
+                            {rankingLabel(names, item, group.groupBy)}
+                          </p>
                         </div>
                         <span className="text-sm font-semibold tabular-nums">
                           {formatKpiAmount(t, item.totalAmount, item.currency)}
@@ -2358,7 +2366,9 @@ export function RankingGrid({
                                     groupBy={selectedGroup}
                                     index={aggregate.offset + index}
                                   />
-                                  <span className="truncate font-medium">{item.label}</span>
+                                  <span className="truncate font-medium">
+                                    {rankingLabel(names, item, selectedGroup)}
+                                  </span>
                                 </div>
                               </TableCell>
                             )
@@ -2467,7 +2477,11 @@ function RequestModelCell({ record }: { record: UsageRecord }) {
 
 function UsageCallerCell({ client }: { client: UsageRecord['client'] }) {
   const { t } = useTranslation()
-  const clientKey = client?.apiKeyLabel ?? client?.apiKeyMasked
+  const clientKey = clientKeyLabel(
+    useClientKeyNames(),
+    client?.apiKeyId,
+    client?.apiKeyLabel ?? client?.apiKeyMasked,
+  )
   const primary =
     client?.username ?? clientKey ?? client?.clientIp ?? t('usageLogsPage.caller.notRecorded')
   const secondary = client?.username
@@ -2730,6 +2744,11 @@ function RequestRecordFiltersToolbar({
           onCommit={(search) => onChange({ search })}
         />
       </div>
+      <ClientKeyFilter
+        value={filters.clientKey}
+        disabled={disabled}
+        onChange={(clientKey) => onChange({ clientKey })}
+      />
       <Select
         value={filters.status}
         disabled={disabled}
@@ -3845,6 +3864,11 @@ export function RequestDetailSheet({
   const { t, i18n } = useTranslation()
   const sheetContentRef = useRef<HTMLDivElement>(null)
   const record = detail?.record
+  const keyLabel = clientKeyLabel(
+    useClientKeyNames(),
+    record?.client?.apiKeyId,
+    record?.client?.apiKeyLabel ?? record?.client?.apiKeyMasked,
+  )
   const relatedRequestLog = detail?.related?.requestLog
   const requestLogId = relatedRequestLog?.requestId ?? record?.requestId
   const requestLogHomeIp = relatedRequestLog?.homeIp ?? record?.runtime.homeIp
@@ -3932,14 +3956,12 @@ export function RequestDetailSheet({
                 </DiagnosticDetailField>
                 <DiagnosticDetailField
                   label={t('usageLogsPage.detail.fields.clientKey')}
-                  copyValue={record.client?.apiKeyLabel ?? record.client?.apiKeyMasked}
+                  copyValue={keyLabel}
                   copyLabel={copyLabel}
                   copiedLabel={copiedLabel}
                   mono
                 >
-                  {record.client?.apiKeyLabel ??
-                    record.client?.apiKeyMasked ??
-                    t('usageLogsPage.caller.keyNotRecorded')}
+                  {keyLabel ?? t('usageLogsPage.caller.keyNotRecorded')}
                 </DiagnosticDetailField>
                 <DiagnosticDetailField label={t('usageLogsPage.detail.fields.clientIp')} mono>
                   {record.client?.clientIp ?? t('usageLogsPage.caller.ipNotRecorded')}

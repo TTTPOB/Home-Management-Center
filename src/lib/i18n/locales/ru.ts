@@ -5415,6 +5415,11 @@ export const ru = {
       },
     },
     usageLogsPage: {
+      keyFilter: {
+        all: 'Все клиентские ключи',
+        search: 'Поиск по имени или ID ключа',
+        empty: 'Нет подходящих ключей',
+      },
       disconnected: {
         title: 'Подключите runtime управления',
         description:
