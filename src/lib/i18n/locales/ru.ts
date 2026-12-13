@@ -1676,6 +1676,8 @@ export const ru = {
       },
     },
     providersPage: {
+      quotaBlocked: 'Пауза из-за квоты',
+      quotaLoading: 'Загрузка квоты',
       acp: {
         plugin: 'Плагин ACP',
         modelCount_one: 'Опубликована {{count}} модель',

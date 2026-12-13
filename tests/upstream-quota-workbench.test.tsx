@@ -544,6 +544,31 @@ test('collection remains usable after StrictMode effect cleanup and remount', as
   expect(quota.collectingIds.size).toBe(0)
 })
 
+test('a supported provider key can be collected and cooldown is independent of exhaustion', async () => {
+  const key = entry({ credential_type: 'provider_api_key', provider: 'custom' })
+  await mount([key])
+  expect(requests).toHaveLength(0)
+  const { promise } = await begin(key)
+  const exhausted = success({
+    credential_type: 'provider_api_key',
+    provider: 'custom',
+    quota_status: 'exhausted',
+    quota_blocked: true,
+  })
+  await reply(take(detailPath), exhausted)
+  expect((await promise)?.completion).toBe('settled')
+  expect(quota.map.get(credentialId)?.quotaBlocked).toBe(true)
+  await act(async () => {
+    void quota.refetch()
+  })
+  await reply(take('/quota/credentials'), {
+    items: [{ ...exhausted, quota_blocked: false }],
+    total: 1,
+  })
+  expect(quota.map.get(credentialId)).toMatchObject({ quotaBlocked: false, status: 'exhausted' })
+  expect(requests).toHaveLength(0)
+})
+
 test('a fresh detail read prevents probing a credential that became unsupported', async () => {
   await mount([success()])
   let promise!: ReturnType<typeof quota.syncCredentialQuota>

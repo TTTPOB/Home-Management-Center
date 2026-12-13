@@ -1610,6 +1610,8 @@ export const zhTW = {
       },
     },
     providersPage: {
+      quotaBlocked: '額度冷卻中',
+      quotaLoading: '正在讀取額度',
       acp: {
         plugin: 'ACP 外掛',
         modelCount: '已發布 {{count}} 個模型',

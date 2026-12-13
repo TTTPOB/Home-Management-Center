@@ -545,6 +545,17 @@ function compatibilityMemberIds(keys: UnknownRecord[]) {
   return ids.every((id): id is string => id !== null) ? ids.sort() : []
 }
 
+// A compatibility row represents a group, but quota and cooldown belong to each key.
+export function getProviderQuotaKeys(resource: ProviderResource) {
+  const { group, key } = resource.source ?? { group: resource.raw }
+  const keys = key ? [key] : readGroupKeys(group)
+  if (!keys.length) return [{ id: readAuthIndex(group), preview: null }]
+  return keys.map((member) => ({
+    id: readString(member, 'id') ?? readString(member, 'uuid') ?? readAuthIndex(member),
+    preview: maskSecret(readString(member, 'api-key')),
+  }))
+}
+
 function normalizeNativeKeyResource(
   descriptor: ProviderDescriptor,
   group: UnknownRecord,

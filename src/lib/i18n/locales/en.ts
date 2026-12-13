@@ -1677,6 +1677,8 @@ export const en = {
       },
     },
     providersPage: {
+      quotaBlocked: 'Quota cooldown active',
+      quotaLoading: 'Loading quota',
       acp: {
         plugin: 'ACP plugin',
         modelCount_one: '{{count}} published model',

@@ -93,6 +93,7 @@ export type QuotaCredential = {
   credentialType: QuotaCredentialType
   account: string | null
   project: string | null
+  quotaBlocked?: boolean
   credentialStatus: QuotaCredentialStatus
   status: QuotaStatus
   freshness: QuotaFreshness
@@ -471,6 +472,7 @@ function normalizeQuotaCredential(value: unknown, index: number): QuotaCredentia
     ),
     account: readString(record, ['account', 'email']),
     project: readString(record, ['project']),
+    quotaBlocked: readBoolean(record, ['quota_blocked']) ?? false,
     credentialStatus: normalizeCredentialStatus(record),
     status: normalizeQuotaStatus(readString(record, ['quota_status', 'quotaStatus', 'status'])),
     freshness: normalizeQuotaFreshness(readString(record, ['freshness'])),

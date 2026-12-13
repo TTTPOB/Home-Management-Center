@@ -207,7 +207,6 @@ export function useUpstreamQuota() {
         if (
           baseline &&
           (baseline.credentialStatus === 'disabled' ||
-            baseline.credentialType === 'provider_api_key' ||
             baseline.status === 'unsupported' ||
             baseline.collectionStatus === 'unsupported')
         ) {

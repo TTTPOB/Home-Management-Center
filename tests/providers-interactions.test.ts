@@ -9,6 +9,7 @@ import {
   fetchProviderDiscoveredModels,
   fetchProviderSnapshot,
   getProviderModelDefinitionChannels,
+  getProviderQuotaKeys,
   updateProviderResource,
   updateProviderStatus,
 } from '../src/lib/api/management/providers'
@@ -135,6 +136,26 @@ function createInteractionsForm(
 function providerResponseKey(pathname: string) {
   return pathname.slice(pathname.lastIndexOf('/') + 1)
 }
+
+test('quota targets individual key IDs, never a compatibility group or a sibling key', async () => {
+  const { session } = createManagementAdapter((_, path) => {
+    const keys = [{ id: 'Key-A', auth_index: 'index-a' }, { id: 'key-a' }]
+    if (path.endsWith('/openai-compatibility'))
+      return [
+        { name: 'shared', id: 'group', keys: [...keys, {}] },
+        { name: 'keyless', id: 'group-id', auth_index: 'keyless-id' },
+      ]
+    if (path.endsWith('/gemini')) return [{ keys }]
+    return []
+  })
+  const { groups } = await fetchProviderSnapshot(session)
+  const targets = (id: string) =>
+    groups
+      .find((group) => group.id === id)
+      ?.resources.map((resource) => getProviderQuotaKeys(resource).map((key) => key.id))
+  expect(targets('openaiCompatibility')).toEqual([['Key-A', 'key-a', null], ['keyless-id']])
+  expect(targets('gemini')).toEqual([['Key-A'], ['key-a']])
+})
 
 describe('Google Interactions provider Management API integration', () => {
   test('registers gemini-interactions model definition channel', () => {

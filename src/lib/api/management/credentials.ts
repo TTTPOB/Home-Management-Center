@@ -1731,9 +1731,9 @@ export function getCredentialCooldownId(resource: CredentialResource): string | 
 
 export async function clearCredentialCooldown(
   session: ManagementSessionInput,
-  resource: CredentialResource,
+  resource: CredentialResource | string,
 ): Promise<CredentialCooldownResetResult> {
-  const credentialId = getCredentialCooldownId(resource)
+  const credentialId = typeof resource === 'string' ? resource : getCredentialCooldownId(resource)
   if (!credentialId) {
     throw new Error('missing_credential_id')
   }

@@ -21,7 +21,6 @@ import {
 import { getCredentialQuotaId } from '@/features/upstream/upstream-quota-model'
 import type { UpstreamTab } from '@/features/upstream/upstream-route'
 import { useUpstreamQuota } from '@/features/upstream/use-upstream-quota'
-import type { CredentialResource } from '@/lib/api/management/credentials'
 
 const upstreamTabs: UpstreamTab[] = ['accounts', 'providers']
 
@@ -108,14 +107,13 @@ export function UpstreamWorkbenchPage({
     handleTabChange('accounts')
   }
 
-  const handleCollectCredentialQuota = async (resource: CredentialResource) => {
-    const credentialId = getCredentialQuotaId(resource)
+  const handleCollectCredentialQuota = async (credentialId: string, name: string) => {
     if (!credentialId) return
     try {
       const result = await quota.syncCredentialQuota(credentialId, (queued) => {
         toast.info(
           queued.accepted > 0
-            ? t('upstreamPage.sync.credentialQueued', { name: getCredentialDisplayName(resource) })
+            ? t('upstreamPage.sync.credentialQueued', { name })
             : t('upstreamPage.sync.notQueued'),
         )
       })
@@ -199,12 +197,31 @@ export function UpstreamWorkbenchPage({
             quotaRecollectAvailable={quota.capabilities.quotaRecollect}
             quotaCollectingIds={quota.collectingIds}
             quotaSyncing={quotaSyncing}
-            onCollectQuota={handleCollectCredentialQuota}
+            onCollectQuota={(resource) =>
+              handleCollectCredentialQuota(
+                getCredentialQuotaId(resource),
+                getCredentialDisplayName(resource),
+              )
+            }
             onStatsChange={setAccountsStats}
           />
         </TabsContent>
         <TabsContent value="providers" forceMount className="data-[state=inactive]:hidden">
-          <ProvidersPanel active={activeTab === 'providers'} onStatsChange={setProvidersStats} />
+          <ProvidersPanel
+            quota={{
+              entries: new Map(quota.entries.map((item) => [item.id, item])),
+              available: quota.available,
+              loading: quota.isPending,
+              readFailed: quota.isError,
+              truncated: quota.truncated,
+              canCollect: quota.capabilities.quotaRecollect,
+              syncing: quotaSyncing,
+              collecting: quota.collectingIds,
+              collect: handleCollectCredentialQuota,
+            }}
+            active={activeTab === 'providers'}
+            onStatsChange={setProvidersStats}
+          />
         </TabsContent>
       </Tabs>
     </section>

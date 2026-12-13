@@ -101,6 +101,8 @@ import { replacementIssues, replacementKinds } from '@/lib/api/management/sensit
 import { cn } from '@/lib/utils'
 import { useConsoleUiStore } from '@/stores/ui-store'
 
+import { ProviderQuota, type ProviderQuotaState } from './provider-quota'
+
 export { createFormState } from '@/lib/api/management/provider-form'
 
 type PanelMode = 'detail' | 'create' | 'edit'
@@ -570,6 +572,7 @@ function ProviderCategoryList({
 }
 
 function ProviderResourceTable({
+  quota,
   resources,
   unsupported,
   selectedResourceId,
@@ -578,6 +581,7 @@ function ProviderResourceTable({
   onEditResource,
   onViewResource,
 }: {
+  quota?: ProviderQuotaState
   resources: ProviderResource[]
   unsupported: boolean
   selectedResourceId: string | null
@@ -665,9 +669,15 @@ function ProviderResourceTable({
               <p className="max-w-[220px] truncate font-medium">
                 {resource.name ?? resource.identifier}
               </p>
-              <p className="text-muted-foreground mt-1 font-mono text-xs">
-                {resource.apiKeyPreview ?? resource.authIndex ?? resource.identifier}
-              </p>
+              {!quota ||
+              !showSecondary ||
+              resource.providerId !== 'openaiCompatibility' ||
+              resource.apiKeyEntryCount <= 1 ? (
+                <p className="text-muted-foreground mt-1 font-mono text-xs">
+                  {resource.apiKeyPreview ?? resource.authIndex ?? resource.identifier}
+                </p>
+              ) : null}
+              {quota && showSecondary ? <ProviderQuota resource={resource} quota={quota} /> : null}
             </TableCell>
             {showSecondary ? (
               <>
@@ -1007,6 +1017,7 @@ function ProviderModelCatalogSummary({
 }
 
 export function ProviderFormPanel({
+  quota,
   mode,
   descriptor,
   resource,
@@ -1021,6 +1032,7 @@ export function ProviderFormPanel({
 }: {
   mode: PanelMode
   descriptor: ProviderDescriptor
+  quota?: ProviderQuotaState
   resource: ProviderResource | null
   mutating: boolean
   className?: string
@@ -1483,6 +1495,7 @@ export function ProviderFormPanel({
           </div>
         </div>
 
+        {quota ? <ProviderQuota resource={resource} quota={quota} detail /> : null}
         <dl className="mt-5 grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
           {primaryDetailFields.map(([key, value]) => (
             <div key={key} className="min-w-0">
@@ -3224,10 +3237,12 @@ export function ProviderFormPanel({
 const EMPTY_PROVIDER_GROUPS: ProviderGroup[] = []
 
 export function ProvidersPanel({
+  quota,
   onStatsChange,
   active = true,
 }: {
   onStatsChange?: (stats: UpstreamProvidersStats) => void
+  quota?: ProviderQuotaState
   active?: boolean
 } = {}) {
   const { t } = useTranslation()
@@ -3498,6 +3513,7 @@ export function ProvidersPanel({
 
             <TableSurfaceContent>
               <ProviderResourceTable
+                quota={active ? quota : undefined}
                 resources={activeResources}
                 unsupported={activeGroup.issue?.kind === 'unsupported'}
                 selectedResourceId={selectedResourceId}
@@ -3546,6 +3562,7 @@ export function ProvidersPanel({
             </SheetDescription>
           </SheetHeader>
           <ProviderFormPanel
+            quota={quota}
             key={[activeGroup.id, panelMode, selectedResourceId].join('/')}
             className="p-5 pt-10"
             mode={panelMode}

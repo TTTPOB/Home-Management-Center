@@ -1608,6 +1608,8 @@ export const zhCN = {
       },
     },
     providersPage: {
+      quotaBlocked: '额度冷却中',
+      quotaLoading: '正在读取额度',
       acp: {
         plugin: 'ACP 插件',
         modelCount: '已发布 {{count}} 个模型',
