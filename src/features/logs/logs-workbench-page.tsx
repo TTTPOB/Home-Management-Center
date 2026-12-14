@@ -29,30 +29,26 @@ import {
   downloadBlob,
   formatDateTime,
   getObservabilityVerdictBadgeClassName,
-  isFileLoggingDisabledError,
 } from '@/features/observability/observability-components'
-import type { RuntimeLogContext, RuntimeLogSnapshot } from '@/lib/api/management/logs'
+import type { RuntimeLogSnapshot } from '@/lib/api/management/logs'
 import type { CapabilityMap, RuntimeMode } from '@/lib/api/management/types'
 import { cn } from '@/lib/utils'
 
-type LogsPageVerdict = 'ready' | 'partial' | 'disabled' | 'errorFilesOnly' | 'unsupported'
+type LogsPageVerdict = 'ready' | 'partial' | 'errorFilesOnly' | 'unsupported'
 
 function getLogsPageVerdict({
-  context,
   runtimeLogs,
   capabilities,
   hasIssues,
 }: {
-  context: RuntimeLogContext
   runtimeLogs: RuntimeLogSnapshot | null
   capabilities: CapabilityMap
   hasIssues: boolean
 }): LogsPageVerdict {
   if (!capabilities.logs && !capabilities.requestErrorLogs) return 'unsupported'
   if (hasIssues) return 'partial'
-  if (capabilities.logs && context.settings.fileLoggingEnabled && runtimeLogs) return 'ready'
+  if (capabilities.logs && runtimeLogs) return 'ready'
   if (capabilities.requestErrorLogs && !capabilities.logs) return 'errorFilesOnly'
-  if (!context.settings.fileLoggingEnabled) return 'disabled'
   return 'unsupported'
 }
 
@@ -75,7 +71,6 @@ function LogsCapabilityStrip({ capabilities }: { capabilities: CapabilityMap }) 
 }
 
 function LogsHeader({
-  context,
   runtimeLogs,
   capabilities,
   runtimeMode,
@@ -84,17 +79,16 @@ function LogsHeader({
   hasIssues,
   onRefresh,
 }: {
-  context: RuntimeLogContext
   runtimeLogs: RuntimeLogSnapshot | null
   capabilities: CapabilityMap
   runtimeMode: RuntimeMode
   isFetching: boolean
-  updatedAt: string
+  updatedAt: string | null
   hasIssues: boolean
   onRefresh: () => void
 }) {
   const { t, i18n } = useTranslation()
-  const verdict = getLogsPageVerdict({ context, runtimeLogs, capabilities, hasIssues })
+  const verdict = getLogsPageVerdict({ runtimeLogs, capabilities, hasIssues })
 
   return (
     <PageHeader
@@ -117,11 +111,13 @@ function LogsHeader({
           <span>
             {t('usageLogsPage.header.runtime', { mode: t(`runtimeMode.${runtimeMode}`) })}
           </span>
-          <span>
-            {t('usageLogsPage.header.updatedAt', {
-              time: formatDateTime(updatedAt, i18n) ?? updatedAt,
-            })}
-          </span>
+          {updatedAt && (
+            <span>
+              {t('usageLogsPage.header.updatedAt', {
+                time: formatDateTime(updatedAt, i18n) ?? updatedAt,
+              })}
+            </span>
+          )}
         </>
       }
       tags={<LogsCapabilityStrip capabilities={capabilities} />}
@@ -149,7 +145,7 @@ export function LogsWorkbenchPage() {
   }
   if (!workbench.connected) return <ObservabilityDisconnectedState copyKey="logsPage" />
   if (workbench.isPending) return <ObservabilityLoadingState />
-  if (workbench.isError || !workbench.context) {
+  if (workbench.isError) {
     return (
       <ObservabilityErrorState
         copyKey="logsPage"
@@ -159,27 +155,16 @@ export function LogsWorkbenchPage() {
     )
   }
 
-  const context = workbench.context
+  const canClear = workbench.capabilities.logs && Boolean(workbench.runtimeLogs)
 
   const handleClearLogs = async () => {
-    if (!context.settings.fileLoggingEnabled) {
-      setClearLogsDialogOpen(false)
-      toast.error(t('usageLogsPage.toast.fileLoggingDisabled'))
-      return
-    }
-
+    if (!canClear) return
     try {
       await workbench.clearLogs()
       setClearLogsDialogOpen(false)
       toast.success(t('usageLogsPage.toast.logsCleared'))
     } catch (error) {
-      toast.error(
-        isFileLoggingDisabledError(error)
-          ? t('usageLogsPage.toast.fileLoggingDisabled')
-          : error instanceof Error
-            ? error.message
-            : String(error),
-      )
+      toast.error(error instanceof Error ? error.message : String(error))
     }
   }
 
@@ -210,12 +195,11 @@ export function LogsWorkbenchPage() {
   return (
     <section className="grid w-full gap-4">
       <LogsHeader
-        context={context}
         runtimeLogs={workbench.runtimeLogs}
         capabilities={workbench.capabilities}
         runtimeMode={workbench.runtimeMode}
         isFetching={workbench.isFetching}
-        updatedAt={workbench.runtimeLogsUpdatedAt ?? context.fetchedAt}
+        updatedAt={workbench.runtimeLogsUpdatedAt ?? workbench.errorLogsUpdatedAt}
         hasIssues={workbench.issues.length > 0}
         onRefresh={workbench.refetch}
       />
@@ -224,9 +208,8 @@ export function LogsWorkbenchPage() {
 
       <RuntimeLogViewer
         runtimeLogs={workbench.runtimeLogs}
-        canRead={workbench.capabilities.logs && context.settings.fileLoggingEnabled}
-        canClear={workbench.capabilities.logs && context.settings.fileLoggingEnabled}
-        fileLoggingEnabled={context.settings.fileLoggingEnabled}
+        canRead={workbench.capabilities.logs}
+        canClear={canClear}
         filters={workbench.runtimeLogFilters}
         searchUnsupported={workbench.runtimeLogSearchUnsupported}
         pageSizeOptions={workbench.runtimeLogPageSizeOptions}
@@ -261,7 +244,7 @@ export function LogsWorkbenchPage() {
       />
 
       <ErrorLogFilesPanel
-        requestErrorLogs={context.requestErrorLogs}
+        requestErrorLogs={workbench.requestErrorLogs}
         canRead={workbench.capabilities.requestErrorLogs}
         loading={workbench.isErrorLogsPending}
         updatedAt={workbench.errorLogsUpdatedAt}
@@ -271,10 +254,7 @@ export function LogsWorkbenchPage() {
         onDownloadErrorLog={(fileName) => void handleDownloadErrorLog(fileName)}
       />
 
-      <AlertDialog
-        open={clearLogsDialogOpen && context.settings.fileLoggingEnabled}
-        onOpenChange={setClearLogsDialogOpen}
-      >
+      <AlertDialog open={clearLogsDialogOpen && canClear} onOpenChange={setClearLogsDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('usageLogsPage.confirm.clearLogsTitle')}</AlertDialogTitle>

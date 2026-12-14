@@ -5395,12 +5395,6 @@ export const ru = {
           description:
             'Некоторые области logs не загрузились. Используйте доступные runtime facts и проверьте ошибки.',
         },
-        disabled: {
-          title: 'File logging отключен',
-          badge: 'Отключено',
-          description:
-            'Log route существует, но file logging выключен. Включите его перед чтением или очисткой runtime logs.',
-        },
         errorFilesOnly: {
           title: 'Доступны только request error logs',
           badge: 'Error files',
@@ -5942,8 +5936,6 @@ export const ru = {
         title: 'Журналы runtime',
         unavailableTitle: 'Журналы runtime недоступны',
         unavailable: 'Маршрут журналов runtime не открыт.',
-        fileLoggingDisabledTitle: 'Файловое логирование отключено',
-        fileLoggingDisabled: 'Нет файлов журналов runtime для чтения или очистки.',
         emptyTitle: 'Нет журналов runtime',
         empty: 'В текущем диапазоне нет строк журналов runtime.',
         filteredEmptyTitle: 'Нет подходящих журналов runtime',
@@ -6031,12 +6023,10 @@ export const ru = {
       confirm: {
         clearLogsTitle: 'Очистить журналы runtime?',
         clearLogs:
-          'Очистить журналы runtime? Это удалит ротированные файлы и обрежет активный журнал.',
+          'Все журналы работы всех узлов будут безвозвратно удалены из общей базы данных независимо от текущих фильтров.',
       },
       toast: {
         logsCleared: 'Журналы очищены.',
-        fileLoggingDisabled:
-          'Файловое логирование отключено, поэтому журналы runtime нельзя очистить.',
         logDownloaded: 'Журнал скачан.',
         requestLogDownloaded: 'Журнал запроса скачан: {{fileName}}',
         exportDownloaded: 'Экспорт использования скачан.',

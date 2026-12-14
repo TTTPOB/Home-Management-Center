@@ -5,11 +5,6 @@ export {
   downloadRequestLogById,
   fetchRequestErrorLogs,
   fetchRuntimeLogs,
-  fetchUsageRuntimeSettings,
   toUsageLogsApiError as toLogsApiError,
 } from '@/lib/api/management/usage-logs'
-export type {
-  RuntimeLogContext,
-  RuntimeLogFilters,
-  RuntimeLogSnapshot,
-} from '@/lib/api/management/usage-logs'
+export type { RuntimeLogFilters, RuntimeLogSnapshot } from '@/lib/api/management/usage-logs'

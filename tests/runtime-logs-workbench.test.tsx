@@ -97,15 +97,6 @@ beforeEach(() => {
     capabilities: { ...originalCapabilities.capabilities, logs: true, requestErrorLogs: false },
   })
   axios.defaults.adapter = (config) => {
-    if (config.url === '/config') {
-      return Promise.resolve({
-        config,
-        status: 200,
-        statusText: 'OK',
-        headers: {},
-        data: { observability: { logs: { 'logging-to-file': true } } },
-      })
-    }
     if (config.url !== '/observability/logs') throw new Error(`Unexpected API: ${config.url}`)
     return new Promise((resolve, reject) => requests.push({ config, resolve, reject }))
   }

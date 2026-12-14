@@ -5078,11 +5078,6 @@ export const zhCN = {
           badge: '部分加载',
           description: '部分日志范围加载失败。请先使用已可用的运行事实并查看失败范围。',
         },
-        disabled: {
-          title: '文件日志未启用',
-          badge: '未启用',
-          description: '日志路由存在，但文件日志已关闭。读取或清空运行日志前需要先启用文件日志。',
-        },
         errorFilesOnly: {
           title: '仅请求错误日志可用',
           badge: '错误文件',
@@ -5615,8 +5610,6 @@ export const zhCN = {
         title: '运行日志',
         unavailableTitle: '此运行时不提供运行日志',
         unavailable: '运行日志接口未开放。',
-        fileLoggingDisabledTitle: '文件日志未启用',
-        fileLoggingDisabled: '当前没有可读取或清空的运行日志文件。',
         emptyTitle: '暂无运行日志',
         empty: '当前范围没有运行日志。',
         filteredEmptyTitle: '没有匹配的运行日志',
@@ -5702,11 +5695,10 @@ export const zhCN = {
       },
       confirm: {
         clearLogsTitle: '清空运行日志？',
-        clearLogs: '确认清空运行日志？该操作会删除轮转日志并截断当前日志。',
+        clearLogs: '这将永久删除共享数据库中所有节点的全部运行日志，不受当前筛选条件限制。',
       },
       toast: {
         logsCleared: '日志已清空。',
-        fileLoggingDisabled: '文件日志未启用，无法清空运行日志。',
         logDownloaded: '日志已下载。',
         requestLogDownloaded: '请求日志已下载：{{fileName}}',
         exportDownloaded: '用量导出已下载。',

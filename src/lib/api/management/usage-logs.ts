@@ -670,13 +670,6 @@ export type UsageLogsSnapshot = {
   issues: UsageLogIssue[]
 }
 
-export type RuntimeLogContext = {
-  fetchedAt: string
-  settings: UsageRuntimeSettings
-  requestErrorLogs: RequestErrorLogFile[]
-  issues: UsageLogIssue[]
-}
-
 type ClearLogsResult = {
   success: boolean
   message: string | null

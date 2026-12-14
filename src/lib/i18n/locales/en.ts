@@ -5358,12 +5358,6 @@ export const en = {
           description:
             'Some log scopes failed to load. Use the available runtime facts and review the failed scopes.',
         },
-        disabled: {
-          title: 'File logging is disabled',
-          badge: 'Disabled',
-          description:
-            'The log route exists, but file logging is disabled. Enable file logging before reading or clearing runtime logs.',
-        },
         errorFilesOnly: {
           title: 'Only request error logs are available',
           badge: 'Error files',
@@ -5904,8 +5898,6 @@ export const en = {
         title: 'Runtime logs',
         unavailableTitle: 'Runtime logs are unavailable',
         unavailable: 'The runtime logs route is not exposed.',
-        fileLoggingDisabledTitle: 'File logging is disabled',
-        fileLoggingDisabled: 'There are no runtime log files to read or clear.',
         emptyTitle: 'No runtime logs',
         empty: 'No runtime log lines in this range.',
         filteredEmptyTitle: 'No matching runtime logs',
@@ -5991,11 +5983,11 @@ export const en = {
       },
       confirm: {
         clearLogsTitle: 'Clear runtime logs?',
-        clearLogs: 'Clear runtime logs? This removes rotated files and truncates the active log.',
+        clearLogs:
+          'This permanently deletes all runtime logs for every node from the shared database, regardless of the current filters.',
       },
       toast: {
         logsCleared: 'Logs cleared.',
-        fileLoggingDisabled: 'File logging is disabled, so runtime logs cannot be cleared.',
         logDownloaded: 'Log downloaded.',
         requestLogDownloaded: 'Request log downloaded: {{fileName}}',
         exportDownloaded: 'Usage export downloaded.',

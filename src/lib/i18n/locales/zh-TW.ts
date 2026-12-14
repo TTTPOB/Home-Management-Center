@@ -5084,11 +5084,6 @@ export const zhTW = {
           badge: '部分載入',
           description: '部分日誌範圍載入失敗。請先使用已可用的執行事實並查看失敗範圍。',
         },
-        disabled: {
-          title: '檔案日誌未啟用',
-          badge: '未啟用',
-          description: '日誌路由存在，但檔案日誌已關閉。讀取或清空執行日誌前需要先啟用檔案日誌。',
-        },
         errorFilesOnly: {
           title: '僅請求錯誤日誌可用',
           badge: '錯誤檔案',
@@ -5621,8 +5616,6 @@ export const zhTW = {
         title: '執行日誌',
         unavailableTitle: '此執行環境不提供執行日誌',
         unavailable: '執行日誌介面未開放。',
-        fileLoggingDisabledTitle: '檔案日誌未啟用',
-        fileLoggingDisabled: '目前沒有可讀取或清空的執行日誌檔案。',
         emptyTitle: '暫無執行日誌',
         empty: '目前範圍沒有執行日誌。',
         filteredEmptyTitle: '沒有符合的執行日誌',
@@ -5708,11 +5701,10 @@ export const zhTW = {
       },
       confirm: {
         clearLogsTitle: '清空執行日誌？',
-        clearLogs: '確認清空執行日誌？該操作會刪除輪轉日誌並截斷目前日誌。',
+        clearLogs: '這會永久刪除共用資料庫中所有節點的全部執行日誌，不受目前篩選條件限制。',
       },
       toast: {
         logsCleared: '日誌已清空。',
-        fileLoggingDisabled: '檔案日誌未啟用，無法清空執行日誌。',
         logDownloaded: '日誌已下載。',
         requestLogDownloaded: '請求日誌已下載：{{fileName}}',
         exportDownloaded: '用量匯出已下載。',

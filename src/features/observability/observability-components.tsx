@@ -336,11 +336,6 @@ export function restoreRuntimeLogPrependScroll(
     previous.scrollTop + Math.max(0, container.scrollHeight - previous.scrollHeight)
 }
 
-export function isFileLoggingDisabledError(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error)
-  return message.toLowerCase().includes('logging to file disabled')
-}
-
 type ObservabilityCopyKey = 'usagePage' | 'requestEventsPage' | 'callDiagnosticsPage' | 'logsPage'
 
 // Shared verdict badge palette for the observability surfaces (usage, diagnostics, logs).
@@ -5092,7 +5087,6 @@ export function RuntimeLogViewer({
   runtimeLogs,
   canRead,
   canClear,
-  fileLoggingEnabled,
   filters,
   searchUnsupported,
   pageSizeOptions,
@@ -5126,7 +5120,6 @@ export function RuntimeLogViewer({
   runtimeLogs: RuntimeLogSnapshot | null
   canRead: boolean
   canClear: boolean
-  fileLoggingEnabled: boolean
   filters: RuntimeLogFilters
   searchUnsupported: boolean
   pageSizeOptions: number[]
@@ -5366,18 +5359,10 @@ export function RuntimeLogViewer({
       <div className="mt-3 overflow-hidden rounded-md border">
         {!canRead ? (
           <TableEmptyState
-            kind={fileLoggingEnabled ? 'unsupported' : 'disabled'}
+            kind="unsupported"
             className="m-0 border-0"
-            title={t(
-              fileLoggingEnabled
-                ? 'usageLogsPage.logs.unavailableTitle'
-                : 'usageLogsPage.logs.fileLoggingDisabledTitle',
-            )}
-            description={
-              fileLoggingEnabled
-                ? t('usageLogsPage.logs.unavailable')
-                : t('usageLogsPage.logs.fileLoggingDisabled')
-            }
+            title={t('usageLogsPage.logs.unavailableTitle')}
+            description={t('usageLogsPage.logs.unavailable')}
           />
         ) : records.length > 0 ? (
           <>

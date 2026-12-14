@@ -17,14 +17,9 @@ import {
   downloadRequestLogById,
   fetchRequestErrorLogs,
   fetchRuntimeLogs,
-  fetchUsageRuntimeSettings,
   toLogsApiError,
 } from '@/lib/api/management/logs'
-import type {
-  RuntimeLogContext,
-  RuntimeLogFilters,
-  RuntimeLogSnapshot,
-} from '@/lib/api/management/logs'
+import type { RuntimeLogFilters, RuntimeLogSnapshot } from '@/lib/api/management/logs'
 import { applyFilterPatch } from '@/lib/filter-patch'
 import { uiPreferenceKeys } from '@/lib/ui-preferences'
 
@@ -33,7 +28,6 @@ const defaultRuntimeLogPageSize = 50
 const maxBufferedRuntimeLogs = 500
 const liveRefreshIntervalMs = 5_000
 const errorLogsRefreshIntervalMs = 60_000
-const settingsRefreshIntervalMs = 5 * 60_000
 
 type RuntimeLogRead = {
   snapshot: RuntimeLogSnapshot
@@ -136,27 +130,6 @@ export function useLogsWorkbench() {
   }, [session.baseUrl, connectedAt])
 
   const canQueryContext = connected && capabilityReady && Boolean(session.managementKey)
-  const settingsQuery = useQuery({
-    queryKey: ['management-log-settings', session.baseUrl, connectedAt],
-    enabled: canQueryContext,
-    placeholderData: keepPreviousData,
-    retry: false,
-    staleTime: 0,
-    refetchOnReconnect: false,
-    refetchInterval:
-      browserActivity.visible && browserActivity.online
-        ? getAdaptiveRefreshInterval(settingsRefreshIntervalMs)
-        : false,
-    refetchIntervalInBackground: false,
-    queryFn: async () => {
-      try {
-        return await fetchUsageRuntimeSettings(session)
-      } catch (error) {
-        throw toLogsApiError(error)
-      }
-    },
-  })
-
   const errorLogsQuery = useQuery({
     queryKey: ['management-request-error-logs', session.baseUrl, connectedAt],
     enabled: canQueryContext && capabilities.requestErrorLogs,
@@ -182,24 +155,12 @@ export function useLogsWorkbench() {
 
   useEffect(() => {
     if (browserRefreshActive && !wasBrowserRefreshActive.current && canQueryContext) {
-      void settingsQuery.refetch()
       if (capabilities.requestErrorLogs) void errorLogsQuery.refetch()
     }
     wasBrowserRefreshActive.current = browserRefreshActive
-  }, [
-    browserRefreshActive,
-    canQueryContext,
-    capabilities.requestErrorLogs,
-    errorLogsQuery,
-    settingsQuery,
-  ])
+  }, [browserRefreshActive, canQueryContext, capabilities.requestErrorLogs, errorLogsQuery])
 
-  const canQueryRuntimeLogs =
-    connected &&
-    capabilityReady &&
-    Boolean(session.managementKey) &&
-    capabilities.logs &&
-    settingsQuery.data?.fileLoggingEnabled === true
+  const canQueryRuntimeLogs = canQueryContext && capabilities.logs
 
   const liveEligible =
     canQueryRuntimeLogs && runtimeLogOffset === 0 && runtimeLogFilters.before.trim() === ''
@@ -428,14 +389,9 @@ export function useLogsWorkbench() {
     await queryClient.invalidateQueries({
       queryKey: ['management-runtime-logs', session.baseUrl, connectedAt],
     })
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: ['management-log-settings', session.baseUrl, connectedAt],
-      }),
-      queryClient.invalidateQueries({
-        queryKey: ['management-request-error-logs', session.baseUrl, connectedAt],
-      }),
-    ])
+    await queryClient.invalidateQueries({
+      queryKey: ['management-request-error-logs', session.baseUrl, connectedAt],
+    })
   }
 
   const setRuntimeLogLimit = (nextLimit: number) => {
@@ -527,27 +483,7 @@ export function useLogsWorkbench() {
     },
   })
 
-  const context = useMemo<RuntimeLogContext | undefined>(() => {
-    if (!settingsQuery.data) return undefined
-    const fetchedAt = new Date(
-      Math.max(settingsQuery.dataUpdatedAt, errorLogsQuery.dataUpdatedAt) || Date.now(),
-    ).toISOString()
-    return {
-      fetchedAt,
-      settings: settingsQuery.data,
-      requestErrorLogs: errorLogsQuery.data ?? [],
-      issues: [],
-    }
-  }, [
-    errorLogsQuery.data,
-    errorLogsQuery.dataUpdatedAt,
-    settingsQuery.data,
-    settingsQuery.dataUpdatedAt,
-  ])
   const issues = [
-    ...(settingsQuery.error
-      ? [{ scope: 'runtimeSettings' as const, message: settingsQuery.error.message }]
-      : []),
     ...(errorLogsQuery.error
       ? [{ scope: 'requestErrorLogs' as const, message: errorLogsQuery.error.message }]
       : []),
@@ -585,24 +521,23 @@ export function useLogsWorkbench() {
     capabilityReady,
     capabilities,
     runtimeMode,
-    context,
+    requestErrorLogs: errorLogsQuery.data ?? [],
     runtimeLogs: runtimeLogs ?? null,
     runtimeLogsUpdatedAt:
       runtimeLogsQuery.dataUpdatedAt > 0
         ? new Date(runtimeLogsQuery.dataUpdatedAt).toISOString()
-        : context?.fetchedAt,
+        : null,
     errorLogsUpdatedAt:
       errorLogsQuery.dataUpdatedAt > 0
         ? new Date(errorLogsQuery.dataUpdatedAt).toISOString()
         : null,
     issues,
-    isPending: settingsQuery.isPending || (canQueryRuntimeLogs && runtimeLogsQuery.isPending),
-    isFetching:
-      settingsQuery.isFetching || errorLogsQuery.isFetching || runtimeLogsQuery.isFetching,
+    isPending: canQueryRuntimeLogs && runtimeLogsQuery.isPending,
+    isFetching: errorLogsQuery.isFetching || runtimeLogsQuery.isFetching,
     isErrorLogsPending:
       capabilities.requestErrorLogs && errorLogsQuery.isPending && !errorLogsQuery.data,
-    isError: settingsQuery.isError && !settingsQuery.data,
-    errorMessage: settingsQuery.error?.message ?? null,
+    isError: runtimeLogsQuery.isError && !runtimeLogs && !capabilities.requestErrorLogs,
+    errorMessage: runtimeLogsQuery.error?.message ?? null,
     refetch: () => {
       loadOlderLogsMutation.reset()
       setPendingRuntimeLogs(null)
@@ -611,7 +546,7 @@ export function useLogsWorkbench() {
         setExhaustedBeforeId(null)
         setIsFollowingBottom(true)
       }
-      const queries: Array<Promise<unknown>> = [settingsQuery.refetch()]
+      const queries: Array<Promise<unknown>> = []
       if (capabilities.requestErrorLogs) queries.push(errorLogsQuery.refetch())
       const runtimeLogsRefresh = canQueryRuntimeLogs ? runtimeLogsQuery.refetch() : null
       if (runtimeLogsRefresh) queries.push(runtimeLogsRefresh)
