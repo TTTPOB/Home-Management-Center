@@ -4989,6 +4989,11 @@ export const en = {
         seven: '7 days',
       },
       accountCharts: {
+        stacked: 'Stacked',
+        lines: 'Lines',
+        focus: 'Isolate trend for {{name}}',
+        focused: 'Only {{name}}',
+        restoreAll: 'Show all',
         trendLabel: 'Usage trend',
         distributionLabel: 'Share of usage',
         legendLabel: 'Legend',

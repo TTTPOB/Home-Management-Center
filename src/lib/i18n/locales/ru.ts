@@ -5024,6 +5024,11 @@ export const ru = {
         seven: '7 дней',
       },
       accountCharts: {
+        stacked: 'С накоплением по рядам',
+        lines: 'Линии',
+        focus: 'Увеличить график: {{name}}',
+        focused: 'Только {{name}}',
+        restoreAll: 'Показать все',
         trendLabel: 'Динамика использования',
         distributionLabel: 'Доли использования',
         legendLabel: 'Легенда',

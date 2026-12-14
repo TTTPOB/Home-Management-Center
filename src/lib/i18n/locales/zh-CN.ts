@@ -4727,6 +4727,11 @@ export const zhCN = {
         seven: '7 天',
       },
       accountCharts: {
+        stacked: '堆叠',
+        lines: '折线',
+        focus: '单独放大 {{name}} 的趋势',
+        focused: '仅看 {{name}}',
+        restoreAll: '恢复全部',
         trendLabel: '用量趋势',
         distributionLabel: '用量占比',
         legendLabel: '图例',

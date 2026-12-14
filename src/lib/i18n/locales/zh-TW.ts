@@ -4732,6 +4732,11 @@ export const zhTW = {
         seven: '7 天',
       },
       accountCharts: {
+        stacked: '堆疊',
+        lines: '折線',
+        focus: '單獨放大 {{name}} 的趨勢',
+        focused: '只看 {{name}}',
+        restoreAll: '恢復全部',
         trendLabel: '用量趨勢',
         distributionLabel: '用量佔比',
         legendLabel: '圖例',

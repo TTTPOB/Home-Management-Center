@@ -55,6 +55,7 @@ function UsageBreakdown({
   const [group, setGroup] = useState<AccountGroup>('credential')
   const [metric, setMetric] = useState<AccountMetric>('amount')
   const [cumulative, setCumulative] = useState(false)
+  const [stacked, setStacked] = useState(true)
   const [filters, setFilters] = useState<AccountFilters>({})
   const [model, setModel] = useState<string | null>(null)
   const unknown = t('usagePage.analysis.unknown')
@@ -167,6 +168,20 @@ function UsageBreakdown({
           <ToggleGroup
             type="single"
             size="md"
+            aria-label={t('usagePage.accountCharts.trendLabel')}
+            value={stacked ? 'stacked' : 'lines'}
+            onValueChange={(v) => {
+              if (v) setStacked(v === 'stacked')
+            }}
+          >
+            <ToggleGroupItem value="stacked">
+              {t('usagePage.accountCharts.stacked')}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="lines">{t('usagePage.accountCharts.lines')}</ToggleGroupItem>
+          </ToggleGroup>
+          <ToggleGroup
+            type="single"
+            size="md"
             aria-label={t('usagePage.analysis.metric')}
             value={metric}
             onValueChange={(v) => {
@@ -201,6 +216,7 @@ function UsageBreakdown({
           buckets={data.buckets}
           series={series}
           metric={metric}
+          stacked={stacked}
           cumulative={cumulative}
           timezone={data.timezone}
           selectedId={group === 'model' && series.some((item) => item.id === model) ? model : null}

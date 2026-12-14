@@ -1,12 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
-import { Check, ChevronDown, ChevronUp, CircleHelp, RotateCcw } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, CircleHelp, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
+  Area,
   CartesianGrid,
+  ComposedChart,
   Dot,
   Line,
-  LineChart,
   Pie,
   PieChart,
   ReferenceArea,
@@ -38,6 +39,7 @@ type AccountChartsProps = {
   cumulative: boolean
   timezone: string
   selectedId: string | null
+  stacked: boolean
   onSelect: (id: string | null) => void
   onZoom: (fromIndex: number, toIndex: number) => void
 }
@@ -117,6 +119,7 @@ function PlotBounds({ bounds }: { bounds: React.RefObject<ReturnType<typeof useP
 function TrendChart({
   buckets,
   display,
+  stacked,
   cumulative,
   selectedId,
   timezone,
@@ -126,11 +129,13 @@ function TrendChart({
   unpriced,
 }: Pick<AccountChartsProps, 'buckets' | 'cumulative' | 'selectedId' | 'timezone' | 'onZoom'> & {
   display: DisplaySeries[]
+  stacked: boolean
   locale: string
   formatValue: (value: number) => string
   unpriced: string
 }) {
   const { t } = useTranslation()
+  const Series = stacked ? Area : Line
   const [localRange, setLocalRange] = useState<BucketRange | null>(null)
   const range: BucketRange = localRange ?? [0, buckets.length - 1]
   const wrapper = useRef<HTMLDivElement>(null)
@@ -142,7 +147,7 @@ function TrendChart({
   const [start, end] = range
   const byDate = useMemo(() => formatters(locale, timezone, buckets), [locale, timezone, buckets])
   const compact = useMemo(
-    () => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 2 }),
+    () => new Intl.NumberFormat(locale, { notation: 'compact', maximumSignificantDigits: 3 }),
     [locale],
   )
   const values = useMemo(
@@ -270,7 +275,7 @@ function TrendChart({
           role="group"
           aria-label={t(`${chartCopy}.trendLabel`)}
         >
-          <LineChart
+          <ComposedChart
             accessibilityLayer
             data={data}
             margin={{ top: 12, right: 12, bottom: 4, left: 0 }}
@@ -301,6 +306,22 @@ function TrendChart({
                 if (!active || !buckets[index]) return null
                 return (
                   <DetailBox label={byDate.detail.format(new Date(buckets[index]))}>
+                    {stacked && display.length > 1 && (
+                      <div className="flex justify-between gap-3 border-b pb-1 font-medium tabular-nums">
+                        <span>
+                          {t(
+                            values.some((row) => row[index] === null)
+                              ? `${chartCopy}.knownTotal`
+                              : `${chartCopy}.total`,
+                          )}
+                        </span>
+                        <span>
+                          {values.every((row) => row[index] === null)
+                            ? unpriced
+                            : formatValue(values.reduce((sum, row) => sum + (row[index] ?? 0), 0))}
+                        </span>
+                      </div>
+                    )}
                     <div className="grid max-h-48 gap-1 overflow-y-auto">
                       {display.map((item, seriesIndex) => {
                         const value = values[seriesIndex]?.[index]
@@ -327,12 +348,15 @@ function TrendChart({
               const selected = item.id !== null && item.id === selectedId
               const opacity = selectedId === null || selected ? 1 : 0.24
               return (
-                <Line
+                <Series
+                  {...(stacked
+                    ? { stackId: 'usage', fill: item.color, fillOpacity: opacity * 0.52 }
+                    : {})}
                   key={item.key}
                   dataKey={item.key}
                   name={item.label}
                   stroke={item.color}
-                  strokeWidth={selected ? 3 : 1.75}
+                  strokeWidth={selected ? 3 : stacked ? 1.25 : 1.75}
                   strokeOpacity={opacity}
                   strokeDasharray={item.id === null ? '4 3' : undefined}
                   connectNulls={false}
@@ -362,7 +386,7 @@ function TrendChart({
                 className="pointer-events-none"
               />
             )}
-          </LineChart>
+          </ComposedChart>
         </ChartContainer>
       </div>
       {buckets.length > 1 && (
@@ -402,11 +426,13 @@ export function AccountCharts({
   timezone,
   selectedId,
   onSelect,
+  stacked,
   onZoom,
 }: AccountChartsProps) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language
   const [expanded, setExpanded] = useState(false)
+  const [focusId, setFocusId] = useState<string | null>(null)
   const legendId = useId()
   const otherLabel = t(`${chartCopy}.other`)
   const unpriced = t(`${chartCopy}.unpriced`)
@@ -430,6 +456,9 @@ export function AccountCharts({
     }
   }, [series, buckets.length, expanded, selectedId, otherLabel, isAmount])
   const { items, hasMissing, total } = aggregate
+  // Keep the original distribution and denominator when magnifying a single trend.
+  const focused = focusId === null ? undefined : items.find((item) => item.id === focusId)
+  const visible = useMemo(() => (focused ? [focused] : items), [focused, items])
   const number = useMemo(() => new Intl.NumberFormat(locale), [locale])
   const compact = useMemo(
     () => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 2 }),
@@ -468,6 +497,7 @@ export function AccountCharts({
   )
   const hasDistribution = data.length > 0
   function select(item: DisplaySeries) {
+    setFocusId(null)
     if (item.id === null) setExpanded(true)
     else onSelect(item.id === selectedId ? null : item.id)
   }
@@ -482,12 +512,27 @@ export function AccountCharts({
 
   return (
     <div className="@container space-y-3">
+      {focused && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="max-w-full min-w-0"
+          onClick={() => setFocusId(null)}
+        >
+          <Swatch color={focused.color} />
+          <span className="truncate">{t(`${chartCopy}.focused`, { name: focused.label })}</span>
+          <ZoomOut aria-hidden="true" />
+          {t(`${chartCopy}.restoreAll`)}
+        </Button>
+      )}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2 @3xl:grid-cols-[minmax(0,1fr)_14rem] @3xl:gap-5">
         <TrendChart
           key={`${buckets[0]}-${buckets.at(-1)}-${buckets.length}`}
           buckets={buckets}
-          display={items}
-          selectedId={selectedId}
+          display={visible}
+          stacked={stacked}
+          selectedId={focused?.id ?? selectedId}
           cumulative={cumulative}
           timezone={timezone}
           onZoom={onZoom}
@@ -572,13 +617,19 @@ export function AccountCharts({
                 })
               : exact
           return (
-            <li key={item.key} className="min-w-0">
+            <li
+              key={item.key}
+              className={cn(
+                'flex min-w-0 items-center rounded-md',
+                focused === item && 'bg-accent',
+              )}
+            >
               <Button
                 type="button"
                 variant="text"
                 size="md"
                 className={cn(
-                  'w-full min-w-0 justify-start gap-2',
+                  'min-w-0 flex-1 justify-start gap-2',
                   selected && 'bg-accent text-accent-foreground',
                 )}
                 aria-pressed={item.id !== null ? selected : undefined}
@@ -603,6 +654,31 @@ export function AccountCharts({
                   </span>
                 )}
               </Button>
+              {item.id !== null && items.length > 1 && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      size="icon-md"
+                      variant={focused === item ? 'secondary' : 'text'}
+                      aria-label={t(`${chartCopy}.focus`, { name: item.label })}
+                      aria-pressed={focused === item}
+                      onClick={() => setFocusId(focused === item ? null : item.id)}
+                    >
+                      {focused === item ? (
+                        <ZoomOut aria-hidden="true" />
+                      ) : (
+                        <ZoomIn aria-hidden="true" />
+                      )}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {focused === item
+                      ? t(`${chartCopy}.restoreAll`)
+                      : t(`${chartCopy}.focus`, { name: item.label })}
+                  </TooltipContent>
+                </Tooltip>
+              )}
             </li>
           )
         })}
@@ -614,7 +690,10 @@ export function AccountCharts({
           size="sm"
           aria-expanded={expanded}
           aria-controls={legendId}
-          onClick={() => setExpanded(!expanded)}
+          onClick={() => {
+            setFocusId(null)
+            setExpanded(!expanded)
+          }}
         >
           {expanded ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
           {expanded
