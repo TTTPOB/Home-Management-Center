@@ -29,6 +29,7 @@ import {
   getObservabilityVerdictBadgeClassName,
 } from '@/features/observability/observability-components'
 import { RequestEventsPage } from '@/features/request-events/request-events-page'
+import { AccountAnalysis } from '@/features/usage-observability/account-analysis'
 import { ClientKeyNamesProvider } from '@/features/usage-observability/client-key-filter'
 import type { UsageWorkspaceView } from '@/features/usage-observability/usage-route'
 import { UsageWorkspaceShell } from '@/features/usage-observability/usage-workspace-shell'
@@ -440,6 +441,13 @@ export function UsageObservabilityPage({
   view: UsageWorkspaceView
   onViewChange: (view: UsageWorkspaceView) => void
 }) {
+  if (view === 'accounts') {
+    return (
+      <UsageWorkspaceShell view={view} onViewChange={onViewChange}>
+        <AccountAnalysis />
+      </UsageWorkspaceShell>
+    )
+  }
   return (
     <ClientKeyNamesProvider>
       {view === 'requests' ? (

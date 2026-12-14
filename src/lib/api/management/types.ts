@@ -4,6 +4,7 @@ export type CapabilityKey =
   | 'usage'
   | 'usageQueue'
   | 'usageOverview'
+  | 'usageAccountTrends'
   | 'usageRecords'
   | 'usageRecordDetails'
   | 'usageAggregates'

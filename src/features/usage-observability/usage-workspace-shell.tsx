@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { UsageWorkspaceView } from '@/features/usage-observability/usage-route'
 
-const usageWorkspaceViews: UsageWorkspaceView[] = ['overview', 'requests']
+const usageWorkspaceViews: UsageWorkspaceView[] = ['overview', 'accounts', 'requests']
 
 export function UsageWorkspaceShell({
   view,
@@ -30,7 +30,7 @@ export function UsageWorkspaceShell({
 
       <TabsList aria-label={t('usagePage.tabs.label')}>
         {usageWorkspaceViews.map((item) => (
-          <TabsTrigger key={item} value={item} className="min-w-32">
+          <TabsTrigger key={item} value={item} className="sm:min-w-32">
             {t(`usagePage.tabs.${item}`)}
           </TabsTrigger>
         ))}

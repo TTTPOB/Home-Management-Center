@@ -14,6 +14,7 @@ const emptyCapabilities: CapabilityMap = {
   usage: false,
   usageQueue: false,
   usageOverview: false,
+  usageAccountTrends: false,
   usageRecords: false,
   usageRecordDetails: false,
   usageAggregates: false,

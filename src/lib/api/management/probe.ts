@@ -16,6 +16,7 @@ const capabilityRequests: Record<
     | 'usageQueue'
     | 'logs'
     | 'usageAggregates'
+    | 'usageAccountTrends'
     | 'usageRecordDetails'
     | 'usageExport'
     | 'usageProviderHealth'
@@ -89,6 +90,7 @@ const emptyCapabilities: CapabilityMap = {
   usage: false,
   usageQueue: false,
   usageOverview: false,
+  usageAccountTrends: false,
   usageRecords: false,
   usageRecordDetails: false,
   usageAggregates: false,
@@ -674,6 +676,8 @@ export async function probeManagementRuntime(
     nodes: declaredNodes ?? probedCapabilities.nodes,
     usage: declaredUsage ?? probedCapabilities.usage,
     usageOverview: declaredUsageOverview ?? probedCapabilities.usageOverview,
+    usageAccountTrends:
+      readDeclaredCapabilityValue(capabilitiesPayload, ['usage_account_trends']) === true,
     usageRecords: declaredUsageRecords ?? probedCapabilities.usageRecords,
     usageRecordDetails:
       declaredUsageRecordDetails ?? declaredUsageRecords ?? probedCapabilities.usageRecords,
